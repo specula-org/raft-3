@@ -343,7 +343,12 @@ int raft_recv_appendentries_response(raft_server_t* me_,
     if (r->current_idx <= match_idx)
         return 0;
 
+    /* If current_idx is beyond our log, it's a bogus or stale response.
+     * The assert below only fires in debug builds; in release builds the
+     * subsequent raft_get_entry_from_idx would return NULL and crash. */
     assert(r->current_idx <= raft_get_current_idx(me_));
+    if (raft_get_current_idx(me_) < r->current_idx)
+        return 0;
 
     raft_node_set_next_idx(node, r->current_idx + 1);
     raft_node_set_match_idx(node, r->current_idx);
